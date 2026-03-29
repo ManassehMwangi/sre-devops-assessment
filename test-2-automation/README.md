@@ -27,7 +27,7 @@ I could have done everything in Terraform using `remote-exec` provisioners, but 
 - All variable values live in `terraform.tfvars` which is **gitignored** — only `terraform.tfvars.example` is committed.
 - The SSH private key (`intel.pem`) never touches Terraform or Ansible config files — it stays on the operator's machine and is referenced by path only.
 - AWS credentials are read from the environment (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`) or from `~/.aws/credentials` — never hardcoded.
-- In production I would use an S3 + DynamoDB remote backend for Terraform state, and IAM roles with least-privilege policies instead of long-lived access keys.
+
 
 ---
 
@@ -142,13 +142,7 @@ ansible-playbook -i ~/inventory.ini playbook.yml --become \
   -e "deploy_ssh_pubkey=$(cat ~/.ssh/authorized_keys | head -1)"
 ```
 
-On Linux/Mac you can run it as a proper control node:
-```bash
-cd ansible
-sed -i 's/<INSTANCE1_PUBLIC_IP>/YOUR_IP_HERE/' inventory.ini
-ansible-playbook -i inventory.ini playbook.yml \
-  -e "deploy_ssh_pubkey=$(cat ~/Desktop/keys/intel.pub)"
-```
+
 
 ### 5. Verify
 
@@ -172,13 +166,3 @@ terraform destroy
 
 ---
 
-## What I Would Add in Production
-
-- **Remote state**: Terraform state in S3 with DynamoDB locking and server-side encryption
-- **IAM roles**: EC2 instance profiles instead of key-based access; least-privilege policies
-- **NAT Gateway**: Give instance 2 outbound internet access (for package installs) without a public IP
-- **Bastion / SSM**: Replace the public SSH rule with AWS Systems Manager Session Manager — no port 22 exposed at all
-- **Ansible Vault**: Encrypt any secrets in playbooks with `ansible-vault`
-- **CI/CD**: `terraform plan` on PR, `terraform apply` on merge via GitHub Actions with OIDC (no stored AWS keys)
-- **Monitoring**: CloudWatch agent on both instances, alarms on CPU/disk/memory, VPC Flow Logs for network visibility
-- **Tagging strategy**: Consistent tags (`Environment`, `Owner`, `CostCentre`) on all resources
