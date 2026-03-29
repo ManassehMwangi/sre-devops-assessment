@@ -1,0 +1,12 @@
+# Terraform state and secrets — never commit these
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfstate.d/
+terraform/*.tfvars
+terraform/plan-output.txt
+
+# Ansible secrets
+ansible/*.retry
+ansible/vault_pass.txt

@@ -1,0 +1,12 @@
+groups:
+  - name: node-alerts
+    rules:
+      - alert: NodeHighCPU
+        expr: |
+          100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 80
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU on node {{ $labels.instance }}"
+          description: "Node {{ $labels.instance }} CPU usage has been above 80% for more than 3 minutes."

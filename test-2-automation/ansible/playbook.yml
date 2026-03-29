@@ -1,0 +1,103 @@
+---
+# Configures instance 1 (gateway) after Terraform provisioning.
+# What this does:
+#   1. Sets the system hostname to "sre-gateway"
+#   2. Installs and starts nginx
+#   3. Deploys a custom index page confirming the setup
+#   4. Creates a deploy user with SSH key access and passwordless sudo
+#
+# Run with:
+#   ansible-playbook -i inventory.ini playbook.yml
+
+- name: Configure SRE gateway instance
+  hosts: gateway
+  become: true
+
+  vars:
+    deploy_user: deploy
+    # The public key value is passed at runtime via -e or baked in during deployment.
+    # To run: ansible-playbook -i inventory.ini playbook.yml --become -e "deploy_ssh_pubkey=$(cat ~/intel.pub)"
+    deploy_ssh_pubkey: "{{ deploy_ssh_pubkey }}"
+
+  tasks:
+
+    # ── 1. Hostname ────────────────────────────────────────────────────────────
+    - name: Set system hostname
+      hostname:
+        name: sre-gateway
+
+    - name: Update /etc/hosts with new hostname
+      lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1'
+        line: "127.0.1.1 sre-gateway"
+
+    # ── 2. System update ───────────────────────────────────────────────────────
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    # ── 3. Install nginx ───────────────────────────────────────────────────────
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Ensure nginx is started and enabled
+      systemd:
+        name: nginx
+        state: started
+        enabled: yes
+
+    # ── 4. Deploy custom index page ────────────────────────────────────────────
+    - name: Deploy custom nginx index page
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head><title>SRE Assessment — Gateway Instance</title></head>
+          <body>
+            <h1>SRE Assessment</h1>
+            <p>Instance 1 (gateway) is up and running.</p>
+            <p>Provisioned with Terraform + configured with Ansible on AWS.</p>
+          </body>
+          </html>
+        owner: www-data
+        group: www-data
+        mode: "0644"
+      notify: Reload nginx
+
+    # ── 5. Create deploy user ──────────────────────────────────────────────────
+    - name: Create deploy user
+      user:
+        name: "{{ deploy_user }}"
+        shell: /bin/bash
+        create_home: yes
+        state: present
+
+    - name: Add deploy user to sudo group
+      user:
+        name: "{{ deploy_user }}"
+        groups: sudo
+        append: yes
+
+    - name: Allow deploy user passwordless sudo
+      copy:
+        dest: "/etc/sudoers.d/{{ deploy_user }}"
+        content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        mode: "0440"
+        validate: "visudo -cf %s"
+
+    - name: Set up SSH key for deploy user
+      authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ deploy_ssh_pubkey }}"
+        state: present
+
+  handlers:
+    - name: Reload nginx
+      systemd:
+        name: nginx
+        state: reloaded
