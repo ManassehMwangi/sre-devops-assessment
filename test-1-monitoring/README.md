@@ -67,13 +67,13 @@ assessment. Worth noting as a production upgrade path.
 - AWS CLI configured (`aws configure`)
 - kubectl installed and kubeconfig set:
   ```bash
-  aws eks update-kubeconfig --name abhi-eks-xpA0lnzS --region us-west-1
+  aws eks update-kubeconfig --name abhi-eks-FfAYzrSy --region us-west-1
   ```
 - Helm v4 installed
 
 ### EKS Cluster
 Cluster provisioned via Terraform. Source in `/terraform-eks`.
-- Cluster name: `abhi-eks-xpA0lnzS`
+- Cluster name: `abhi-eks-FfAYzrSy`
 - Region: `us-west-1`
 - Nodes: 2x t3.medium, Kubernetes v1.32.9-eks-ecaa3a6
 
@@ -105,6 +105,9 @@ helm install prometheus prometheus-community/kube-prometheus-stack \
   --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
   --timeout 10m
 ```
+
+> Note: `config/prometheus-values.yml` documents the equivalent configuration as a values file.
+> In production this would be passed via `--values config/prometheus-values.yml` for repeatability.
 
 Add Prometheus data source in Grafana:
 - URL: `http://prometheus-kube-prometheus-prometheus:9090`
@@ -201,6 +204,11 @@ clean up data before the cluster starts evicting pods at 100%.
 For: 5 minutes | Severity: warning
 
 Config: `alerts/pvc-full.yaml`
+
+> Note: Alert rules were configured via the Grafana UI during the live demo. The YAML files
+> in `alerts/` document the equivalent Prometheus rule definitions as code — in production
+> these would be applied via `kubectl apply -f alerts/` or loaded through the Prometheus
+> Operator using a `PrometheusRule` CRD.
 
 ---
 

@@ -1,0 +1,18 @@
+# Personal scratchpad notes
+.azureinfrascratchpad
+.prototypescratchpad
+
+# Terraform EKS cluster (separate repo concern, not part of assessment submission)
+terraform-eks/
+
+# Terraform state and secrets
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.backup
+**/*.tfvars
+**/tfplan
+**/.terraform.lock.hcl
+
+# OS
+.DS_Store
+Thumbs.db
